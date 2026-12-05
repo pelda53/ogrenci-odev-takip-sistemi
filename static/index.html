@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>8. Sınıf Matematik Ödev Takip Sistemi</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --card: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --primary: #2f81f7;
+      --danger: #f85149;
+      --c-yapilacak: #3fb950;
+      --c-devam: #d29922;
+      --c-tamam: #a371f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+
+    /* ---------- Giriş ekranı ---------- */
+    .login-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+      background: radial-gradient(circle at 20px 20px, #12294d, var(--bg) 600px);
+    }
+    .login-card {
+      width: min(420px, 100vw); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 14px; padding: 28px;
+    }
+    .login-card h1 { margin: 0 0 4px; font-size: 22px; text-align: center; }
+    .login-card .sub { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); padding: 4px; border-radius: 10px; margin-bottom: 18px; }
+    .tab {
+      border: none; background: transparent; color: var(--muted); padding: 10px;
+      border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .tab.active { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+    .hata { background: #4a1418; border: 1px solid var(--danger); color: #ffb3ae; padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; }
+    .link-btn { background: none; border: none; color: var(--primary); cursor: pointer; font: inherit; padding: 0; }
+    .switch { text-align: center; margin-top: 14px; font-size: 14px; color: var(--muted); }
+    .demo {
+      margin-top: 18px; padding: 12px; background: var(--bg); border: 1px dashed var(--border);
+      border-radius: 8px; font-size: 12px; color: var(--muted); line-height: 1.6;
+    }
+    .demo code { color: #79c0ff; }
+    .btn-wide { width: 100%; padding: 10px; }
+
+    /* ---------- Üst çubuk ---------- */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; padding: 14px 24px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .topbar h1 { margin: 0; font-size: 20px; }
+    .topbar small { color: var(--muted); display: block; margin-top: 2px; }
+    .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .search {
+      width: 240px; padding: 8px 12px; border: 1px solid var(--border);
+      border-radius: 6px; background: var(--bg); color: var(--text); font: inherit;
+    }
+    .search:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
+    .user-chip {
+      display: flex; align-items: center; gap: 8px; padding: 5px 12px;
+      border: 1px solid var(--border); border-radius: 999px; font-size: 13px; background: var(--card);
+    }
+    .rol-badge { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
+    .rol-badge.ogretmen { background: #2d1b4e; color: #d2a8ff; }
+    .rol-badge.ogrenci { background: #0f2d1a; color: #56d364; }
+
+    /* ---------- İstatistikler ---------- */
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 24px 24px 0; }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px 18px; display: flex; align-items: center; gap: 14px;
+    }
+    .stat-body { flex: 1; }
+    .stat .label { font-size: 13px; color: var(--muted); }
+    .stat .value { font-size: 26px; font-weight: 700; margin-top: 2px; }
+    .stat .value small { font-size: 14px; color: var(--muted); font-weight: 500; }
+    .ring { width: 54px; height: 54px; flex-shrink: 0; }
+    .ring circle { fill: none; stroke-width: 6; }
+    .ring .bg { stroke: var(--border); }
+    .ring .fg { stroke: var(--c-tamam); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; }
+    .bar-track { display: flex; height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .bar-fill { background: currentColor; }
+
+    /* ---------- Pano ---------- */
+    .board {
+      display: grid; grid-template-columns: repeat(3, minmax(280px, 1fr));
+      gap: 16px; padding: 24px; align-items: start; overflow-x: auto;
+    }
+    .column {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; min-height: 200px;
+      transition: background .15s, outline .15s;
+    }
+    .column.drag-over { background: #0c2d6b; outline: 2px dashed var(--primary); }
+    .col-head { display: flex; align-items: center; gap: 8px; padding: 4px 6px; }
+    .dot { width: 14px; height: 14px; border-radius: 999px; border: 3px solid currentColor; }
+    .col-head h2 { margin: 0; font-size: 15px; }
+    .count { background: var(--border); border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 600; }
+    .col-desc { margin: 4px 6px 12px; font-size: 13px; color: var(--muted); }
+
+    .yapilacak { color: var(--c-yapilacak); }
+    .devam { color: var(--c-devam); }
+    .tamamlandi { color: var(--c-tamam); }
+    .gecen { color: var(--danger); }
+    .yaklasan { color: var(--c-devam); }
+    .ileri { color: var(--c-yapilacak); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px 14px; margin-bottom: 10px;
+    }
+    .card.surukle { cursor: grab; }
+    .card:hover { border-color: #6e7681; }
+    .card.dragging { opacity: .4; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 6px; gap: 8px; }
+    .konu-tag { background: #12294d; color: #79c0ff; border-radius: 999px; padding: 1px 9px; font-weight: 600; }
+    .card h3 { margin: 0 0 4px; font-size: 15px; color: var(--text); }
+    .card p { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+    .meter { margin: 8px 0; }
+    .meter-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .meter-head b { color: var(--text); }
+    .meter .bar-track { height: 6px; margin-top: 5px; }
+    .card-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); margin-top: 10px; }
+    .overdue { color: var(--danger); font-weight: 600; }
+    .card-actions { display: flex; gap: 4px; }
+    .icon-btn { border: 1px solid transparent; background: transparent; border-radius: 6px; cursor: pointer; padding: 3px 7px; font-size: 14px; }
+    .icon-btn:hover { background: var(--border); }
+    .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 20px 0; }
+
+    /* ---------- Pencereler ---------- */
+    dialog {
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 22px; width: min(480px, 92vw);
+    }
+    dialog::backdrop { background: rgba(0,0,0,.65); }
+    dialog h2 { margin: 0 0 14px; font-size: 18px; }
+    .row { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 6px; background: var(--bg); color: var(--text);
+      font: inherit; color-scheme: dark;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
+    input[type=range] { padding: 0; accent-color: var(--c-yapilacak); }
+    input[type=checkbox] { width: auto; margin-right: 8px; }
+    .check { display: flex; align-items: center; font-weight: 500; }
+    textarea { min-height: 70px; resize: vertical; }
+    .range-label { display: flex; justify-content: space-between; }
+    .footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .btn {
+      padding: 8px 16px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { border-color: #6e7681; }
+    .btn.primary { background: #238636; border-color: transparent; }
+    .btn.primary:hover { background: #2ea043; }
+
+    table.detay { width: 100%; border-collapse: collapse; font-size: 14px; }
+    table.detay th, table.detay td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    table.detay th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+    .ok { color: var(--c-yapilacak); font-weight: 700; }
+    .yok { color: var(--muted); }
+
+    @media (max-width: 1000px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 900px) { .board { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .stats { grid-template-columns: 1fr; } .search { width: 160px; } }
+  </style>
+</head>
+<body>
+
+<!-- ============ GİRİŞ EKRANI ============ -->
+<div class="login-wrap" id="girisEkrani">
+  <div class="login-card">
+    <h1>📐 Matematik 8 Ödev Takip</h1>
+    <div class="sub">Devam etmek için giriş yap</div>
+
+    <div class="tabs">
+      <button class="tab active" id="tabOgretmen" type="button">👩‍🏫 Öğretmen</button>
+      <button class="tab" id="tabOgrenci" type="button">🎒 Öğrenci</button>
+    </div>
+
+    <div class="hata hidden" id="girisHata"></div>
+
+    <form id="girisForm" autocomplete="off">
+      <div class="row hidden" id="adSatiri">
+        <label for="g_ad">Ad Soyad</label>
+        <input id="g_ad" placeholder="Örn: Ayşe Yılmaz">
+      </div>
+      <div class="row">
+        <label for="g_kullanici">Kullanıcı adı</label>
+        <input id="g_kullanici" required>
+      </div>
+      <div class="row">
+        <label for="g_sifre">Şifre</label>
+        <input id="g_sifre" type="password" required>
+      </div>
+      <button class="btn primary btn-wide" id="girisBtn">Giriş Yap</button>
+    </form>
+
+    <div class="switch hidden" id="kayitSwitch">
+      <span id="kayitMetin">Hesabın yok mu?</span>
+      <button class="link-btn" id="kayitToggle" type="button">Kayıt ol</button>
+    </div>
+
+    <div class="demo">
+      <b>Deneme hesapları</b><br>
+      Öğretmen: <code>ogretmen</code> / <code>1234</code><br>
+      Öğrenci: <code>ayse</code>, <code>mehmet</code>, <code>zeynep</code> / <code>1234</code>
+    </div>
+  </div>
+</div>
+
+<!-- ============ UYGULAMA ============ -->
+<div id="uygulama" class="hidden">
+  <div class="topbar">
+    <div>
+      <h1>📐 8. Sınıf Matematik Ödev Takip Sistemi</h1>
+      <small id="altBaslik"></small>
+    </div>
+    <div class="top-right">
+      <input class="search" id="arama" type="search" placeholder="Ödev veya konu ara...">
+      <button class="btn primary hidden" id="yeniOdevBtn">＋ Yeni Ödev</button>
+      <div class="user-chip"><span id="kullaniciAd"></span><span class="rol-badge" id="rolBadge"></span></div>
+      <button class="btn" id="cikisBtn">Çıkış</button>
+    </div>
+  </div>
+
+  <section class="stats" id="stats"></section>
+  <main class="board" id="board"></main>
+</div>
+
+<!-- Öğretmen: ödev ekle / düzenle -->
+<dialog id="dlgOdev">
+  <h2 id="odevBaslikYazi">Yeni Ödev</h2>
+  <form id="odevForm">
+    <div class="row">
+      <label for="o_baslik">Başlık</label>
+      <input id="o_baslik" required>
+    </div>
+    <div class="row">
+      <label for="o_konu">Konu (Ünite)</label>
+      <select id="o_konu"></select>
+    </div>
+    <div class="row">
+      <label for="o_tarih">Teslim Tarihi</label>
+      <input id="o_tarih" type="date" required>
+    </div>
+    <div class="row">
+      <label for="o_aciklama">Açıklama</label>
+      <textarea id="o_aciklama"></textarea>
+    </div>
+    <div class="footer">
+      <button type="button" class="btn" data-kapat="dlgOdev">İptal</button>
+      <button class="btn primary">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Öğrenci: ilerleme güncelle -->
+<dialog id="dlgIlerleme">
+  <h2 id="ilerlemeBaslikYazi">İlerlemeyi Güncelle</h2>
+  <form id="ilerlemeForm">
+    <div class="row">
+      <div class="range-label">
+        <label for="i_ilerleme">Ödevin ne kadarını yaptın?</label>
+        <b id="i_deger">0 / 10</b>
+      </div>
+      <input id="i_ilerleme" type="range" min="0" max="10" step="1" value="0">
+    </div>
+    <div class="row">
+      <label class="check"><input id="i_teslim" type="checkbox"> Ödevi teslim ettim</label>
+    </div>
+    <div class="footer">
+      <button type="button" class="btn" data-kapat="dlgIlerleme">İptal</button>
+      <button class="btn primary">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Öğretmen: öğrenci detayı -->
+<dialog id="dlgDetay">
+  <h2 id="detayBaslikYazi">Öğrenci Durumu</h2>
+  <div id="detayIcerik"></div>
+  <div class="footer">
+    <button type="button" class="btn" data-kapat="dlgDetay">Kapat</button>
+  </div>
+</dialog>
+
+<script>
+  const KONULAR = [
+    'Çarpanlar ve Katlar', 'Üslü İfadeler', 'Kareköklü İfadeler', 'Veri Analizi',
+    'Basit Olayların Olma Olasılığı', 'Cebirsel İfadeler ve Özdeşlikler', 'Doğrusal Denklemler',
+    'Eşitsizlikler', 'Üçgenler', 'Eşlik ve Benzerlik', 'Dönüşüm Geometrisi', 'Geometrik Cisimler'
+  ];
+
+  const OGRENCI_SUTUNLARI = [
+    { key: 'yapilacak',  baslik: 'Yapılacak',    aciklama: 'Henüz başlamadın' },
+    { key: 'devam',      baslik: 'Devam Ediyor', aciklama: 'Üzerinde çalışıyorsun' },
+    { key: 'tamamlandi', baslik: 'Tamamlandı',   aciklama: 'Teslim ettin' }
+  ];
+  const OGRETMEN_SUTUNLARI = [
+    { key: 'gecen',    baslik: 'Süresi Dolan',  aciklama: 'Teslim tarihi geçti' },
+    { key: 'yaklasan', baslik: 'Yaklaşan',      aciklama: 'Önümüzdeki 7 gün içinde' },
+    { key: 'ileri',    baslik: 'İleri Tarihli', aciklama: 'Teslim tarihi uzak' }
+  ];
+
+  const $ = id => document.getElementById(id);
+
+  /* ---------- Yardımcılar ---------- */
+  function tarihYaz(d) {
+    const y = d.getFullYear();
+    const a = String(d.getMonth() + 1).padStart(2, '0');
+    const g = String(d.getDate()).padStart(2, '0');
+    return y + '-' + a + '-' + g;
+  }
+  function gunEkle(n) { const d = new Date(); d.setDate(d.getDate() + n); return tarihYaz(d); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function barHtml(deger, max, renk) {
+    return '<div class="bar-track" style="color:' + renk + '">' +
+      '<div class="bar-fill" style="flex:' + deger + ' 0 0"></div>' +
+      '<div style="flex:' + (max - deger) + ' 0 0"></div></div>';
+  }
+
+  /* ---------- Sunucu (Flask API) ile konuşma ---------- */
+  async function api(url, method, govde) {
+    const secenekler = { method: method || 'GET', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin' };
+    if (govde) secenekler.body = JSON.stringify(govde);
+    let yanit;
+    try {
+      yanit = await fetch(url, secenekler);
+    } catch (e) {
+      throw new Error('Sunucuya ulaşılamadı. Flask uygulaması çalışıyor mu?');
+    }
+    let veri = null;
+    try { veri = await yanit.json(); } catch (e) {}
+    if (!yanit.ok) {
+      const girisIstegi = url === '/api/giris' || url === '/api/kayit' || url === '/api/ben';
+      if (yanit.status === 401 && !girisIstegi) oturumSonu();
+      throw new Error((veri && veri.hata) || 'Bir hata oluştu.');
+    }
+    return veri;
+  }
+
+  /* ---------- Veri (sunucudan gelir) ---------- */
+  let odevler = [];
+  let ilerlemeler = {};      // anahtar: odevId + '_' + ogrenciId
+  let ogrenciListesi = [];   // yalnızca öğretmene gelir
+  let oturum = null;
+
+  async function verileriYukle() {
+    const v = await api('/api/veri');
+    odevler = v.odevler;
+    ilerlemeler = v.ilerlemeler;
+    ogrenciListesi = v.ogrenciler;
+  }
+  async function yenile() {
+    await verileriYukle();
+    render();
+  }
+  function ogrenciler() { return ogrenciListesi; }
+  function kayitAl(odevId, ogrId) {
+    return ilerlemeler[odevId + '_' + ogrId] || { ilerleme: 0, teslim: false };
+  }
+  function ogrenciDurumu(k) {
+    if (k.teslim) return 'tamamlandi';
+    return k.ilerleme > 0 ? 'devam' : 'yapilacak';
+  }
+  function puan(k) { return k.teslim ? 10 : k.ilerleme; }
+
+  /* ---------- Giriş / Kayıt ---------- */
+  let seciliRol = 'ogretmen';
+  let kayitModu = false;
+
+  function girisArayuzu() {
+    $('tabOgretmen').classList.toggle('active', seciliRol === 'ogretmen');
+    $('tabOgrenci').classList.toggle('active', seciliRol === 'ogrenci');
+    $('kayitSwitch').classList.toggle('hidden', seciliRol !== 'ogrenci');
+    if (seciliRol !== 'ogrenci') kayitModu = false;
+    $('adSatiri').classList.toggle('hidden', !kayitModu);
+    $('girisBtn').textContent = kayitModu ? 'Kayıt Ol' : 'Giriş Yap';
+    $('kayitMetin').textContent = kayitModu ? 'Zaten hesabın var mı?' : 'Hesabın yok mu?';
+    $('kayitToggle').textContent = kayitModu ? 'Giriş yap' : 'Kayıt ol';
+    $('girisHata').classList.add('hidden');
+  }
+  function hataGoster(mesaj) {
+    $('girisHata').textContent = mesaj;
+    $('girisHata').classList.remove('hidden');
+  }
+
+  $('tabOgretmen').addEventListener('click', () => { seciliRol = 'ogretmen'; girisArayuzu(); });
+  $('tabOgrenci').addEventListener('click', () => { seciliRol = 'ogrenci'; girisArayuzu(); });
+  $('kayitToggle').addEventListener('click', () => { kayitModu = !kayitModu; girisArayuzu(); });
+
+  $('girisForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const kadi = $('g_kullanici').value.trim().toLowerCase();
+    const sifre = $('g_sifre').value;
+    try {
+      let sonuc;
+      if (kayitModu) {
+        sonuc = await api('/api/kayit', 'POST', { ad: $('g_ad').value.trim(), kullanici: kadi, sifre: sifre });
+      } else {
+        sonuc = await api('/api/giris', 'POST', { kullanici: kadi, sifre: sifre, rol: seciliRol });
+      }
+      oturum = sonuc.kullanici;
+      $('girisForm').reset();
+      kayitModu = false;
+      girisArayuzu();
+      await uygulamayiAc();
+    } catch (err) {
+      hataGoster(err.message);
+    }
+  });
+
+  function oturumSonu() {
+    oturum = null;
+    $('uygulama').classList.add('hidden');
+    $('girisEkrani').classList.remove('hidden');
+  }
+  $('cikisBtn').addEventListener('click', async () => {
+    try { await api('/api/cikis', 'POST'); } catch (e) {}
+    oturumSonu();
+  });
+
+  /* ---------- Uygulama ekranı ---------- */
+  async function uygulamayiAc() {
+    $('girisEkrani').classList.add('hidden');
+    $('uygulama').classList.remove('hidden');
+    const ogretmen = oturum.rol === 'ogretmen';
+    $('kullaniciAd').textContent = oturum.ad;
+    $('rolBadge').textContent = ogretmen ? 'Öğretmen' : 'Öğrenci';
+    $('rolBadge').className = 'rol-badge ' + oturum.rol;
+    $('yeniOdevBtn').classList.toggle('hidden', !ogretmen);
+    $('altBaslik').textContent = ogretmen
+      ? 'Ödevleri yönet, sınıfın ilerlemesini takip et'
+      : 'Ödevlerini sürükle-bırak ile sütunlar arasında taşıyabilirsin';
+    try {
+      await yenile();
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  function render() {
+    if (oturum.rol === 'ogretmen') ogretmenCiz(); else ogrenciCiz();
+    aramaUygula();
+  }
+
+  function aramaUygula() {
+    const q = $('arama').value.toLowerCase();
+    document.querySelectorAll('.card').forEach(c => {
+      c.style.display = c.innerText.toLowerCase().includes(q) ? '' : 'none';
+    });
+  }
+  $('arama').addEventListener('input', aramaUygula);
+
+  function sutunHtml(s, kartlar, adet) {
+    return '<section class="column" data-durum="' + s.key + '">' +
+      '<div class="col-head"><span class="dot ' + s.key + '"></span><h2>' + s.baslik + '</h2>' +
+      '<span class="count">' + adet + '</span></div>' +
+      '<p class="col-desc">' + s.aciklama + '</p>' +
+      (adet ? kartlar : '<div class="empty">Bu sütunda ödev yok</div>') + '</section>';
+  }
+
+  function statHtml(s) {
+    let sol = '';
+    let alt = '';
+    if (s.halka !== undefined) {
+      sol = '<svg class="ring" viewBox="0 0 54 54"><circle class="bg" cx="27" cy="27" r="24"/>' +
+        '<circle class="fg" cx="27" cy="27" r="24" stroke-dasharray="' + s.halka + ' 150.8"/></svg>';
+    }
+    if (s.bar) alt = barHtml(s.bar[0], s.bar[1], s.bar[2]);
+    return '<div class="stat">' + sol + '<div class="stat-body"><div class="label">' + s.etiket + '</div>' +
+      '<div class="value"' + (s.renk ? ' style="color:' + s.renk + '"' : '') + '>' + s.deger + '</div>' + alt + '</div></div>';
+  }
+
+  /* ---------- ÖĞRENCİ görünümü ---------- */
+  function ogrenciCiz() {
+    const bugun = tarihYaz(new Date());
+    const liste = odevler.map(o => ({ o: o, k: kayitAl(o.id, oturum.id) }));
+    const toplam = liste.length;
+    const tamam = liste.filter(x => x.k.teslim).length;
+    const ort = toplam ? liste.reduce((t, x) => t + puan(x.k), 0) / toplam : 0;
+    const devam = liste.filter(x => ogrenciDurumu(x.k) === 'devam').length;
+    const gec = liste.filter(x => !x.k.teslim && x.o.tarih < bugun).length;
+
+    $('stats').innerHTML = [
+      { etiket: 'Tamamladığın ödev', deger: tamam + ' <small>/ ' + toplam + ' ödev</small>', halka: toplam ? 150.8 * tamam / toplam : 0 },
+      { etiket: 'Ortalama ilerlemen', deger: ort.toFixed(1) + ' <small>/ 10</small>', bar: [ort, 10, '#3fb950'] },
+      { etiket: 'Devam eden ödev', deger: devam + ' <small>ödev</small>' },
+      { etiket: 'Süresi geçen ödev', deger: gec + ' <small>ödev</small>', renk: 'var(--danger)' }
+    ].map(statHtml).join('');
+
+    $('board').innerHTML = OGRENCI_SUTUNLARI.map(s => {
+      const bu = liste.filter(x => ogrenciDurumu(x.k) === s.key);
+      const kartlar = bu.map(x => {
+        const p = puan(x.k);
+        const gecikti = !x.k.teslim && x.o.tarih < bugun;
+        return '<article class="card surukle" draggable="true" data-id="' + x.o.id + '">' +
+          '<div class="card-top"><span class="konu-tag">' + esc(x.o.konu) + '</span><span>#' + x.o.id + '</span></div>' +
+          '<h3>' + esc(x.o.baslik) + '</h3>' +
+          (x.o.aciklama ? '<p>' + esc(x.o.aciklama) + '</p>' : '') +
+          '<div class="meter"><div class="meter-head"><span>Tamamlanan kısım</span><b>' + p + ' / 10</b></div>' +
+          barHtml(p, 10, 'currentColor') + '</div>' +
+          '<div class="card-foot"><span class="' + (gecikti ? 'overdue' : '') + '">📅 ' + x.o.tarih + '</span>' +
+          '<div class="card-actions"><button class="icon-btn" title="İlerlemeyi güncelle" data-act="ilerleme">✏️</button></div></div>' +
+          '</article>';
+      }).join('');
+      return sutunHtml(s, kartlar, bu.length);
+    }).join('');
+  }
+
+  /* ---------- ÖĞRETMEN görünümü ---------- */
+  function sutunAnahtari(tarih) {
+    const bugun = tarihYaz(new Date());
+    if (tarih < bugun) return 'gecen';
+    if (tarih <= gunEkle(7)) return 'yaklasan';
+    return 'ileri';
+  }
+
+  function odevIstatistik(o) {
+    const ogr = ogrenciler();
+    const kayitlar = ogr.map(u => kayitAl(o.id, u.id));
+    const teslim = kayitlar.filter(k => k.teslim).length;
+    const ort = kayitlar.length ? kayitlar.reduce((t, k) => t + puan(k), 0) / kayitlar.length : 0;
+    return { teslim: teslim, ort: ort, mevcut: ogr.length };
+  }
+
+  function ogretmenCiz() {
+    const bugun = tarihYaz(new Date());
+    const mevcut = ogrenciler().length;
+    const ist = odevler.map(o => ({ o: o, s: odevIstatistik(o) }));
+    const toplam = ist.length;
+    const ort = toplam ? ist.reduce((t, x) => t + x.s.ort, 0) / toplam : 0;
+    const teslimOrt = toplam ? ist.reduce((t, x) => t + x.s.teslim, 0) / toplam : 0;
+    const dolan = odevler.filter(o => o.tarih < bugun).length;
+
+    $('stats').innerHTML = [
+      { etiket: 'Toplam ödev', deger: toplam + ' <small>ödev</small>' },
+      { etiket: 'Sınıf ortalama ilerlemesi', deger: ort.toFixed(1) + ' <small>/ 10</small>', bar: [ort, 10, '#3fb950'] },
+      { etiket: 'Ödevini teslim eden öğrenci (ortalama)', deger: teslimOrt.toFixed(1) + ' <small>/ ' + mevcut + ' öğrenci</small>', bar: [teslimOrt, Math.max(mevcut, 1), '#2f81f7'] },
+      { etiket: 'Süresi dolan ödev', deger: dolan + ' <small>ödev</small>', renk: 'var(--danger)' }
+    ].map(statHtml).join('');
+
+    $('board').innerHTML = OGRETMEN_SUTUNLARI.map(s => {
+      const bu = ist.filter(x => sutunAnahtari(x.o.tarih) === s.key).sort((a, b) => a.o.tarih.localeCompare(b.o.tarih));
+      const kartlar = bu.map(x => {
+        return '<article class="card" data-id="' + x.o.id + '">' +
+          '<div class="card-top"><span class="konu-tag">' + esc(x.o.konu) + '</span><span>#' + x.o.id + '</span></div>' +
+          '<h3>' + esc(x.o.baslik) + '</h3>' +
+          (x.o.aciklama ? '<p>' + esc(x.o.aciklama) + '</p>' : '') +
+          '<div class="meter"><div class="meter-head"><span>Sınıf ortalama ilerlemesi</span><b>' + x.s.ort.toFixed(1) + ' / 10</b></div>' +
+          barHtml(x.s.ort, 10, '#3fb950') + '</div>' +
+          '<div class="meter"><div class="meter-head"><span>Teslim eden öğrenci</span><b>' + x.s.teslim + ' / ' + x.s.mevcut + '</b></div>' +
+          barHtml(x.s.teslim, Math.max(x.s.mevcut, 1), '#2f81f7') + '</div>' +
+          '<div class="card-foot"><span class="' + (s.key === 'gecen' ? 'overdue' : '') + '">📅 ' + x.o.tarih + '</span>' +
+          '<div class="card-actions">' +
+            '<button class="icon-btn" title="Öğrenci durumları" data-act="detay">👥</button>' +
+            '<button class="icon-btn" title="Düzenle" data-act="duzenle">✏️</button>' +
+            '<button class="icon-btn" title="Sil" data-act="sil">🗑️</button>' +
+          '</div></div></article>';
+      }).join('');
+      return sutunHtml(s, kartlar, bu.length);
+    }).join('');
+  }
+
+  /* ---------- Pencere işlemleri ---------- */
+  document.querySelectorAll('[data-kapat]').forEach(b => {
+    b.addEventListener('click', () => $(b.dataset.kapat).close());
+  });
+  $('o_konu').innerHTML = KONULAR.map(k => '<option>' + k + '</option>').join('');
+
+  let duzenlenenOdev = null;
+  function odevPenceresi(o) {
+    duzenlenenOdev = o ? o.id : null;
+    $('odevBaslikYazi').textContent = o ? 'Ödevi Güncelle' : 'Yeni Ödev';
+    $('o_baslik').value = o ? o.baslik : '';
+    $('o_konu').value = o ? o.konu : KONULAR[0];
+    $('o_tarih').value = o ? o.tarih : gunEkle(7);
+    $('o_aciklama').value = o ? o.aciklama : '';
+    $('dlgOdev').showModal();
+  }
+  $('yeniOdevBtn').addEventListener('click', () => odevPenceresi(null));
+
+  $('odevForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const veri = {
+      baslik: $('o_baslik').value.trim(),
+      konu: $('o_konu').value,
+      tarih: $('o_tarih').value,
+      aciklama: $('o_aciklama').value.trim()
+    };
+    try {
+      if (duzenlenenOdev) await api('/api/odev/' + duzenlenenOdev, 'PUT', veri);
+      else await api('/api/odev', 'POST', veri);
+      $('dlgOdev').close();
+      await yenile();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  let ilerlemeOdevId = null;
+  function ilerlemeDegerYaz() { $('i_deger').textContent = $('i_ilerleme').value + ' / 10'; }
+  $('i_ilerleme').addEventListener('input', () => {
+    ilerlemeDegerYaz();
+    if (Number($('i_ilerleme').value) < 10) $('i_teslim').checked = false;
+  });
+  $('i_teslim').addEventListener('change', () => {
+    if ($('i_teslim').checked) { $('i_ilerleme').value = 10; ilerlemeDegerYaz(); }
+  });
+
+  function ilerlemePenceresi(odev) {
+    ilerlemeOdevId = odev.id;
+    const k = kayitAl(odev.id, oturum.id);
+    $('ilerlemeBaslikYazi').textContent = odev.baslik;
+    $('i_ilerleme').value = puan(k);
+    $('i_teslim').checked = k.teslim;
+    ilerlemeDegerYaz();
+    $('dlgIlerleme').showModal();
+  }
+  $('ilerlemeForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const teslim = $('i_teslim').checked;
+    try {
+      await api('/api/ilerleme/' + ilerlemeOdevId, 'PUT', {
+        ilerleme: teslim ? 10 : Number($('i_ilerleme').value),
+        teslim: teslim
+      });
+      $('dlgIlerleme').close();
+      await yenile();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  function detayPenceresi(odev) {
+    $('detayBaslikYazi').textContent = odev.baslik;
+    const satirlar = ogrenciler().map(u => {
+      const k = kayitAl(odev.id, u.id);
+      return '<tr><td>' + esc(u.ad) + '</td><td>' + puan(k) + ' / 10</td><td>' +
+        (k.teslim ? '<span class="ok">✔ Teslim etti</span>' : '<span class="yok">Teslim etmedi</span>') + '</td></tr>';
+    }).join('');
+    $('detayIcerik').innerHTML = satirlar
+      ? '<table class="detay"><thead><tr><th>Öğrenci</th><th>İlerleme</th><th>Durum</th></tr></thead><tbody>' + satirlar + '</tbody></table>'
+      : '<div class="empty">Henüz kayıtlı öğrenci yok.</div>';
+    $('dlgDetay').showModal();
+  }
+
+  /* ---------- Kart tıklamaları ---------- */
+  $('board').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn || !oturum) return;
+    const id = Number(btn.closest('.card').dataset.id);
+    const odev = odevler.find(o => o.id === id);
+    const act = btn.dataset.act;
+    if (act === 'ilerleme') ilerlemePenceresi(odev);
+    if (act === 'detay') detayPenceresi(odev);
+    if (act === 'duzenle') odevPenceresi(odev);
+    if (act === 'sil' && confirm('Bu ödev tüm öğrencilerden silinsin mi?')) {
+      try {
+        await api('/api/odev/' + id, 'DELETE');
+        await yenile();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+  });
+
+  /* ---------- Sürükle-bırak (yalnızca öğrenci) ---------- */
+  let surukleneniId = null;
+  const pano = $('board');
+  pano.addEventListener('dragstart', e => {
+    const card = e.target.closest('.card.surukle');
+    if (!card) return;
+    surukleneniId = Number(card.dataset.id);
+    card.classList.add('dragging');
+  });
+  pano.addEventListener('dragend', e => {
+    const card = e.target.closest('.card');
+    if (card) card.classList.remove('dragging');
+  });
+  pano.addEventListener('dragover', e => {
+    const col = e.target.closest('.column');
+    if (!col || surukleneniId === null) return;
+    e.preventDefault();
+    col.classList.add('drag-over');
+  });
+  pano.addEventListener('dragleave', e => {
+    const col = e.target.closest('.column');
+    if (col) col.classList.remove('drag-over');
+  });
+  pano.addEventListener('drop', async e => {
+    const col = e.target.closest('.column');
+    if (!col || surukleneniId === null || !oturum || oturum.rol !== 'ogrenci') return;
+    e.preventDefault();
+    const id = surukleneniId;
+    surukleneniId = null;
+    const eski = kayitAl(id, oturum.id);
+    const hedef = col.dataset.durum;
+    let yeni;
+    if (hedef === 'tamamlandi') yeni = { ilerleme: 10, teslim: true };
+    else if (hedef === 'yapilacak') yeni = { ilerleme: 0, teslim: false };
+    else yeni = { ilerleme: (eski.teslim || eski.ilerleme === 0) ? 5 : eski.ilerleme, teslim: false };
+    try {
+      await api('/api/ilerleme/' + id, 'PUT', yeni);
+      await yenile();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  /* ---------- Başlat: açık oturum varsa doğrudan içeri al ---------- */
+  (async function baslat() {
+    girisArayuzu();
+    try {
+      const s = await api('/api/ben');
+      oturum = s.kullanici;
+      await uygulamayiAc();
+    } catch (e) {
+      /* oturum yok: giriş ekranı görünür kalır */
+    }
+  })();
+</script>
+
+</body>
+</html>
